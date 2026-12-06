@@ -1,0 +1,72 @@
+name: agents-block
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Sync engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test the sync engine
+        run: node --test agents-block/sync.test.mjs
+
+  followers:
+    name: Which target repositories follow this source
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 报告用途，不阻塞合并：源与各仓副本在同一批推送里合入，合并期间目标仓必然暂时落后。
+      - name: Check every target repository at its default branch
+        run: |
+          root="$RUNNER_TEMP/targets"
+          mkdir -p "$root"
+          {
+            echo "### 目标仓是否跟上 agents-block 的源"
+            echo
+            echo "不阻塞合并。源与副本在同一批推送里一起合入即可。"
+            echo
+            for repo in $(node -p 'require("./agents-block/manifest.json").targets.join(" ")'); do
+              if ! git clone -q --depth 1 "https://github.com/holtwood-systems/$repo.git" "$root/$repo"; then
+                echo "- $repo — 无法克隆"
+                continue
+              fi
+              if node agents-block/sync.mjs --check --workspace "$root" --only "$repo" > "$RUNNER_TEMP/$repo.log" 2>&1; then
+                echo "- $repo — 已跟上"
+              else
+                echo "- $repo — **落后于源**，需要同步并提交"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the details of any repository that is behind
+        run: |
+          for log in "$RUNNER_TEMP"/*.log; do
+            [ -e "$log" ] || continue
+            echo "== $(basename "$log" .log)"
+            cat "$log"
+          done
+          ! grep -q -E '有差异|未完成' "$RUNNER_TEMP"/*.log

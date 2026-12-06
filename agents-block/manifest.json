@@ -1,0 +1,29 @@
+{
+  "source": "holtwood-systems/portfolio/agents-block",
+  "targets": [
+    "cpp-high-performance-guide",
+    "cuda-foundations",
+    "cuflash",
+    "kvtier",
+    "paged-serving",
+    "portfolio",
+    "tiny-llm",
+    "trifuse"
+  ],
+  "verifyCommands": [
+    "scripts/verify-agent-note-tree.ts",
+    "scripts/verify-agent-note-format.ts",
+    "scripts/verify-archived-agent-notes.ts",
+    "--test scripts/test-agent-note-archive.ts",
+    "scripts/verify-agents-sync.ts"
+  ],
+  "assets": [
+    { "kind": "block", "from": "block.md", "to": "AGENTS.md" },
+    { "kind": "dir", "from": "skills/documentation-writer", "to": ".agents/skills/documentation-writer" },
+    { "kind": "dir", "from": "skills/write-notes-like-deepseek", "to": ".agents/skills/write-notes-like-deepseek" },
+    { "kind": "dir", "from": "skills/writing-for-agents", "to": ".agents/skills/writing-for-agents" },
+    { "kind": "dir", "from": "tools", "to": "scripts", "include": ["*.ts"] },
+    { "kind": "file", "from": "workflows/verify-notes.yml", "to": ".github/workflows/verify-notes.yml", "template": true },
+    { "kind": "npm-script", "name": "verify-notes" }
+  ]
+}
