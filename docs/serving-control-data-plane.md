@@ -1,13 +1,17 @@
 # Serving 控制面、数据面与批量执行边界
 
-[打开当前 P2 交互式架构图](serving-control-data-plane-p2-batch-postprocess.html) ·
+[打开当前 P2 交互式架构图](https://holtwood-systems.github.io/portfolio/serving-control-data-plane-p2-batch-postprocess.html) ·
 [查看当前图的 JSON 源规格](serving-control-data-plane-p2-batch-postprocess.architecture.json) ·
-[查看已冻结的 device-greedy 快照](serving-control-data-plane-p2-greedy.html) ·
-[查看已冻结的初版快照](serving-control-data-plane.html)
+[查看已冻结的 device-greedy 快照](https://holtwood-systems.github.io/portfolio/serving-control-data-plane-p2-greedy.html) ·
+[查看已冻结的初版快照](https://holtwood-systems.github.io/portfolio/serving-control-data-plane.html)
 
 这张图服务于 `tiny-llm + paged-serving` 的系统/Serving 面试讲述。它把已经验证的
 请求路径与尚未实现的批量计算优化刻意分开：控制面能调度多个序列，并不等于 CUDA
 执行路径已经融合。
+
+交互式 HTML 是对应 `.architecture.json` 源规格的生成物，由固定版本的 Archify
+在 GitHub Pages 构建发布，不再作为生成物入库。冻结快照冻结的是 JSON 源规格与
+generator 版本。
 
 ## 当前已验证的请求路径
 
