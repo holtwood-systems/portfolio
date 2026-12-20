@@ -14,7 +14,7 @@
 | [cpp-high-performance-guide](https://github.com/holtwood-systems/cpp-high-performance-guide) | C++20 性能工程教学：内存、SIMD、并发、NUMA、GEMM | stable |
 | [kvtier](https://github.com/holtwood-systems/kvtier) | SGLang HiCache / KV tiering 上游研究和可审计实验 | active |
 
-状态含义：`active` 表示仍在演进；`stable` 表示作品完成，只修正确性问题和文档；`archived` 表示不再维护。状态以本表为准。
+状态含义：`active` 表示仍在演进；`stable` 表示作品完成，只修正确性问题和文档；`archived` 表示不再维护。项目清单与状态以本表为唯一事实源；详细职责边界见 [仓库职责与内容边界](docs/repository-boundaries.md)。组织 profile 只保留叙事和指针，不维护第二份项目清单。
 
 ## 先看什么
 
