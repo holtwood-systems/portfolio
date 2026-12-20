@@ -15,15 +15,14 @@ Status: implemented
 `archived + private` 的历史快照，不再作为镜像维护；治理文档、状态注册表、
 证据索引和跨仓契约只在 `portfolio` 维护一份。
 
-2026-11-29 经所有者确认，删除本地 `open-infra-ai` 克隆。删除前核验：
-
-- 工作区干净，`git status --porcelain` 为空；
-- `HEAD == origin/master == f799a1b440eedfc27b17232e5ce58643349a60d6`；
-- 与 `portfolio` 的剩余 diff 均为 `portfolio` 后续更新或隐私脱敏领先，不存在
-  需要回流的本地独有内容。
+本地 `open-infra-ai` 克隆已删除（2026-11-29 首次执行后经不明方式被重新克隆，
+2026-12-20 经所有者再次确认后重新删除，两次删除前均核验工作区干净且
+`HEAD == origin/master == f799a1b440eedfc27b17232e5ce58643349a60d6`）。
+与 `portfolio` 的剩余 diff 均为 `portfolio` 后续更新或隐私脱敏领先，不存在
+需要回流的本地独有内容。
 
 需要查阅旧快照时，从远端 archived private 仓重新 clone 并只读使用；不再把本地
-副本当成可编辑镜像。
+副本当成可编辑镜像。若本地 clone 再次出现，应排查工作区同步来源而非反复删除。
 
 ## Alternatives considered
 
@@ -50,5 +49,6 @@ Status: implemented
 
 - 2026-11-29 复核远端状态：`holtwood-systems/open-infra-ai` 为 private 且 archived。
 - 删除前安全检查记录同一 SHA：`f799a1b440eedfc27b17232e5ce58643349a60d6`。
-- 删除后 `/home/shane/github/holtwood-systems` 不再包含 `open-infra-ai/`；
-  `portfolio/changelog/2026-11-29-workspace-cleanup.md` 同批记录本次收口。
+- `/home/shane/github/holtwood-systems` 不含 `open-infra-ai/`；收口记录见
+  `portfolio/changelog/2026-11-29-workspace-cleanup.md`（首次）与
+  `portfolio/changelog/2026-12-20-governance-slimming.md`（重删除与再发防止）。
