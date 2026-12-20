@@ -19,7 +19,7 @@ runner 注册、云 GPU 采购或上游公开写操作。旧 paged PR #23 和准
 替换或自动关闭；旧 head 不作为整批整改的交付凭据。个人交付物也不自动勾选。
 
 [证据与能力分离](2026-10-04-live-evidence-and-interview-status.md)部分重叠：它继续
-定义结论范围，本笔记定义默认分支集成与复核；[归档预检](../bug-fix/2026-10-04-archive-preflight.md)
+定义结论范围，本笔记定义默认分支集成与复核；[归档预检](../../archived/bug-fix/2026-10-04-archive-preflight.md)
 与[完整交付命令](2026-10-04-delivered-note-commands.md)分别持有工具行为。
 既有历史冻结、身份和 ABI 双源决定保持原样，不被本笔记吸收或归档。
 

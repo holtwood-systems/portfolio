@@ -11,7 +11,9 @@ Status: implemented
 
 package 与 skill 只暴露已交付的笔记校验、归档和锚点检查入口。缺少模板的看板
 入口和已跟踪的生成脚本撤下，不删除本地未跟踪副本或生成结果。归档行为由
-[归档预检](../bug-fix/2026-10-04-archive-preflight.md)定义，CLI 回归接入 notes 门禁。
+[归档预检](../../archived/bug-fix/2026-10-04-archive-preflight.md)定义，CLI 回归接入 notes 门禁。
+归档与校验命令的现行组成由 [笔记治理瘦身](../simplification/2026-12-20-note-governance-slimming.md)
+接管；本篇的「只暴露已交付、可验证命令」原则不变。
 
 ## Alternatives considered
 
@@ -22,8 +24,8 @@ package 与 skill 只暴露已交付的笔记校验、归档和锚点检查入�
 
 ## Verification
 
-所有保留的 package 命令目标均须进入 git tree；`npm run verify-notes` 同时执行
-结构、格式、封印和临时目录中的真实归档 CLI 回归，不移动实际笔记。
+所有保留的 package 命令目标均须进入 git tree；`npm run verify-notes` 的现行
+检查组成以 [笔记治理瘦身](../simplification/2026-12-20-note-governance-slimming.md) 为准。
 
 ## Consequences
 
