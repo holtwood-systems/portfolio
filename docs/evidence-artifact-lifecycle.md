@@ -1,5 +1,12 @@
 # 跨仓证据 Artifact 契约与生命周期
 
+> **状态：experimental / 未采用（2026-12-20 降级）。** 本文与其 schema 是设计参考，
+> 不是现行契约。当前没有任何技术仓实施本文的 manifest；现行证据实践的唯一事实源是
+> [`evidence-index.md`](evidence-index.md) 加各结果包自带的 README/报告。
+> 若未来确需机器可读 manifest，从最小字段（id/commit/hardware/status/artifact_path/
+> claim_boundary）起步，只对新增证据执行；**不要整体实施本文的 509 行全量 schema**。
+> 降级决策见 `.agents/notes/implemented/simplification/2026-12-20-evidence-schema-demotion.md`。
+
 > 目标：让任何人或 AI Agent 在不知道实验背景的情况下，仅凭 manifest、raw artifact 和
 > exact commit，就能判断结果做了什么、是否有效、可以支持哪些声明，以及何时已经过期。
 

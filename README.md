@@ -41,7 +41,7 @@ HTTP/SSE → paged-serving（调度、Paged KV、准入控制）
 
 - [证据索引](docs/evidence-index.md)：结果包、复现入口、已知限制和缺口
 - [跨仓契约](docs/cross-repo-contracts.md)：C ABI、布局、KV 事务和语义约定
-- [证据 artifact 生命周期](docs/evidence-artifact-lifecycle.md)：结果包如何登记、审计和过期
+- [证据 artifact 生命周期](docs/evidence-artifact-lifecycle.md)（experimental，未采用）：manifest 设计参考；现行实践以证据索引和各结果包报告为准
 - [作品集审计与路线](docs/portfolio-audit-and-development-roadmap.md)：项目分层、能力缺口和后续改造
 
 引用任何数字前，请先点进对应结果包确认硬件、commit、模型、命令和失败项。不同日期、不同硬件的数字只并列展示，不做横向排名。

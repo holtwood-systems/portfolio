@@ -3,9 +3,11 @@
 本页只负责跨仓导航。原始数据、复现命令和限制由产生证据的技术仓维护，
 不在 meta 仓复制第二份结果。
 
-新正式结果包的最小 provenance、artifact hash、状态晋级和失效规则见
-[`evidence-artifact-lifecycle.md`](evidence-artifact-lifecycle.md)；
-机器可读约束见 [`evidence-manifest.schema.json`](evidence-manifest.schema.json)。
+结果包的 provenance、原始数据与适用边界由各技术仓的报告与原始文件承载。
+[`evidence-artifact-lifecycle.md`](evidence-artifact-lifecycle.md) 与
+[`evidence-manifest.schema.json`](evidence-manifest.schema.json) 为 experimental
+设计参考（2026-12-20 降级，未在任何技术仓实施）；其中的失效触发纪律
+（代码/契约/workload 变化后旧数字不得代表当前）仍然适用。
 
 作品集的跨仓审计、项目分层与后续 P0/P1/P2 开发验收见
 [`portfolio-audit-and-development-roadmap.md`](portfolio-audit-and-development-roadmap.md)。
@@ -109,18 +111,19 @@ token 吞吐的部分重复。36 个标准库测试通过，5 个存量包的 66
   9 / 74 个 HTTP 429；
 - 发压机与服务同机，未采集 GPU 时钟/功耗，且没有独立网络发压机；
 - 尚无 llama-server/vLLM 的同模型、同上下文、同工作负载对照；
-- direct/split-KV 的已有结果是 kernel 级；默认 legacy、split 关闭，不能据此宣称
-  Serving 或整个模型加速；
+- direct/split-KV 的早期结果是 kernel 级；当前 decode 默认 direct、direct 模式下
+  split-KV 默认 8 路，serving 闭环收益以 2026-11-29/30 RTX 4090 结果包为准，
+  不外推跨 GPU/模型/数据集；
 - 取消/有界队列/指标与结果门禁通过独立代理审阅后，已由
   [PR #24](https://github.com/holtwood-systems/paged-serving/pull/24) 合入默认分支
   （2026-10-05 北京时间，merge `e60a315`）。真实 CPU TCP 回归与文本 EOF/终态竞态
   修复已有证据；原生 GPU 登记/显存回收和网络负载调优仍需验证。较早的
   [PR #23](https://github.com/holtwood-systems/paged-serving/pull/23) 已于 2026-10-25
   以 superseded 关闭，master 实现为准；
-- 当前 tiny-llm FFI 的 Transformer layer forward 仍逐序列执行；正常 greedy 的末端已改为
-  GPU batch final RMSNorm / LM head / argmax 与一次 batch token 回传，但 logprobs 仍走主机
-  logits 路径，不能把调度 batch 当作 fused compute batch；当前矩阵没有配对基线，不能将
-  任何差异归因于这项末端后处理；
+- tiny-llm FFI 的 decode 行批量前向已默认启用：策略 1 纯 decode 行数恰为 {2,4,8} 时
+  层主体 GEMM 按 batch 合并（per-B graph 分桶），其余行集合回落逐序列路径；
+  logprobs 仍走主机 logits 路径。批量收益的配对基线见 2026-11-29 四臂报告
+  （c2 +40.2% / c4 +63.5% / c8 +88.3% 吞吐），不外推未测并发与 Poisson 到达；
 - KV 利用率采样、prefix cache、抢占、chunked prefill 与 token 级 ITL 仍未实现。
 
 ## 引用规则

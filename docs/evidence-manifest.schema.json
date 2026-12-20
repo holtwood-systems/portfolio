@@ -1,6 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/holtwood-systems/portfolio/master/docs/evidence-manifest.schema.json",
+  "$comment": "EXPERIMENTAL / NOT ADOPTED (2026-12-20): no repository implements this manifest. Do not implement wholesale; if machine-readable evidence manifests are needed, start with minimal fields (id/commit/hardware/status/artifact_path/claim_boundary). See .agents/notes/implemented/simplification/2026-12-20-evidence-schema-demotion.md",
   "title": "Holtwood Systems evidence manifest",
   "description": "Cross-repository provenance and claim boundary for a correctness, profiling, benchmark, integration, or serving evidence package.",
   "type": "object",

@@ -215,9 +215,14 @@ tiny-llm（数据面）与 paged-serving（控制面）采用**同进程 C ABI �
   等需要调用方控制位置的功能必须走下一次 ABI breaking change。
 - 策略 1 的 decode 路径默认经 **CUDA Graph** 重放（kernel 地址固化、
   token/位置/可见长度经固定 device buffer 每步 H2D 更新；
-  `TLLM_FFI_CUDA_GRAPHS=0` 显式关闭）。这消除的是 launch 开销，
-  **不等于 Transformer 层的计算批量化**——各序列仍逐序列执行 layer
-  forward，batch 只作用于末端 norm + LM head + argmax。
+  `TLLM_FFI_CUDA_GRAPHS=0` 显式关闭）。
+- **decode 行批量前向默认启用**（`TLLM_BATCH_DECODE=0` 回滚为逐序列）：
+  策略 1 纯 decode、`logprobs_k == 0` 且通过校验的行数恰为 **{2,4,8}** 时，
+  Transformer 层主体 GEMM 按 batch 合并执行（graph 开启时经 per-B graph
+  分桶，关闭时 eager）；不满足条件的行集合整体回落既有逐序列路径，
+  行为与开关关闭完全一致。批量路径的 serving 闭环收益以
+  `paged-serving/benchmarks/serving/results/2026-11-29-RTX4090-current-dev13`
+  四臂报告为准，不外推其他模型/GPU/并发。
 - 差分验证：`tiny-llm/tests/test_ffi.cpp`（策略 1 vs 策略 2 逐 token 差分）、
   `tiny-llm/tests/test_ffi_paged_dispatch.cpp`（含逐序列失败隔离用例）、
   `paged-serving/tests/tiny_llm_backend.rs`、`paged-serving/tests/tiny_llm_text_e2e.rs`。
