@@ -58,7 +58,8 @@ jobs:
           for spec in \
             serving-control-data-plane.architecture.json:serving-control-data-plane.html \
             serving-control-data-plane-p2-greedy.architecture.json:serving-control-data-plane-p2-greedy.html \
-            serving-control-data-plane-p2-batch-postprocess.architecture.json:serving-control-data-plane-p2-batch-postprocess.html
+            serving-control-data-plane-p2-batch-postprocess.architecture.json:serving-control-data-plane-p2-batch-postprocess.html \
+            serving-control-data-plane-batch-decode.architecture.json:serving-control-data-plane-batch-decode.html
           do
             input="${spec%%:*}"
             output="${spec##*:}"
@@ -81,7 +82,8 @@ jobs:
           <body>
             <h1>Serving architecture diagrams</h1>
             <ul>
-              <li><a href="./serving-control-data-plane-p2-batch-postprocess.html">Current P2 batch postprocess diagram</a></li>
+              <li><a href="./serving-control-data-plane-batch-decode.html">Current batch decode diagram</a></li>
+              <li><a href="./serving-control-data-plane-p2-batch-postprocess.html">Frozen P2 batch-postprocess snapshot</a></li>
               <li><a href="./serving-control-data-plane-p2-greedy.html">Frozen P2 device-greedy snapshot</a></li>
               <li><a href="./serving-control-data-plane.html">Frozen initial snapshot</a></li>
             </ul>

@@ -203,8 +203,9 @@ E5 → 端到端 workload + failure injection + 公平 baseline
   RTX 3060 Laptop 上用 Qwen2.5-0.5B 与 SmolLM2-360M 两个真实模型达到
   252/252 通过、0 skip；
 - 有连续 KV 和 paged KV storage/control path；
-- direct paged decode 与 split-KV 有实现、oracle、集成测试和 kernel 原始结果；
-- 默认 legacy、split 关闭，prefill 保留 gather，尚无 direct 的端到端 Serving 收益；
+- paged decode 当前默认 direct + split-KV=8，显式 legacy 可回退；prefill 保留 gather；
+- 受限 decode-only 行集合（策略 1、`logprobs_k == 0`、通过校验的 decode 行数 B∈{2,4,8}）有行批量前向、
+  per-B graph bucket 与 RTX 4090 closed-loop serving 配对证据；
 - CUDA Graph A/B 有绑定 commit、模型和 raw data 的历史证据；
 - 固定模型无 Graph decode 已有 ncu 汇总与归因，量化 matmul 和 LM head 的瓶颈
   结论只适用于记录窗口；
@@ -250,11 +251,11 @@ E5 → 端到端 workload + failure injection + 公平 baseline
 - 有 pending/admission/decode 调度、BlockPool/page table、429 和 SSE；
 - 有 closed-loop/Poisson loadgen 和绑定原始请求的真实 CUDA 结果包；
 - 有 cancellation 入口、metrics 和真实 tiny-llm backend 测试入口；
-- 当前正式矩阵包含未收敛和 429 负结果。
+- 结果索引同时保留未收敛、429、噪声未分辨和 invalid/unverified 负结果。
 
 禁止说法：
 
-- scheduler continuous batching 等于 fused GPU batch compute；
+- scheduler continuous batching 等于所有 GPU compute 已融合；
 - SSE chunk latency 等于 token-level ITL；
 - 没有外部引擎同口径 baseline 时声称领先 vLLM/llama-server；
 - 有 21-run 矩阵就代表稳定生产 SLO；
@@ -377,7 +378,7 @@ HTTP request
   → Rust `repr(C)` mirror
   → tiny-llm C ABI allocate/step/free
   → Transformer layer
-  → KV scatter + legacy gather / opt-in direct paged decode（可选 split-KV）
+  → KV scatter + direct paged decode（默认 split-KV=8；legacy 可回退）
   → GPU logits/argmax
   → token/text postprocess
   → SSE/unary response
@@ -423,14 +424,13 @@ HTTP request
 
 - `tiny-llm` 的 model loading、quantization、Transformer、KV、decode；
 - paged/contiguous 的差分 oracle；
-- CUDA Graph 的约束和 fallback；
+- direct/split-KV、受限 batch decode 与 CUDA Graph 的约束和 fallback；
 - `tiny-llm ↔ paged-serving` ABI；
 - 一个真实模型和第二种模型/几何证据。
 
 加分但非必需：
 
-- direct paged decode；
-- batch compute；
+- 更长上下文/动态行数的 batch compute；
 - profiler 解释 decode memory traffic。
 
 ### Serving / Inference Systems

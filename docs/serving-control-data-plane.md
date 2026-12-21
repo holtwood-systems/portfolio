@@ -1,69 +1,70 @@
 # Serving 控制面、数据面与批量执行边界
 
-[打开当前 P2 交互式架构图](https://holtwood-systems.github.io/portfolio/serving-control-data-plane-p2-batch-postprocess.html) ·
-[查看当前图的 JSON 源规格](serving-control-data-plane-p2-batch-postprocess.architecture.json) ·
+[打开当前 batch decode 交互式架构图](https://holtwood-systems.github.io/portfolio/serving-control-data-plane-batch-decode.html) ·
+[查看当前图的 JSON 源规格](serving-control-data-plane-batch-decode.architecture.json) ·
+[查看已冻结的 batch-postprocess 快照](https://holtwood-systems.github.io/portfolio/serving-control-data-plane-p2-batch-postprocess.html) ·
 [查看已冻结的 device-greedy 快照](https://holtwood-systems.github.io/portfolio/serving-control-data-plane-p2-greedy.html) ·
 [查看已冻结的初版快照](https://holtwood-systems.github.io/portfolio/serving-control-data-plane.html)
 
-这张图服务于 `tiny-llm + paged-serving` 的系统/Serving 面试讲述。它把已经验证的
-请求路径与尚未实现的批量计算优化刻意分开：控制面能调度多个序列，并不等于 CUDA
-执行路径已经融合。
+这张图服务于 `tiny-llm + paged-serving` 的系统/Serving 面试讲述。它刻意区分三件事：
+控制面能调度多个序列；数据面在受限 decode-only 行集合内批量执行；完整 ragged batch
+layer、chunked prefill 和 prefix cache 仍未实现。
 
 交互式 HTML 是对应 `.architecture.json` 源规格的生成物，由固定版本的 Archify
 在 GitHub Pages 构建发布，不再作为生成物入库。冻结快照冻结的是 JSON 源规格与
-generator 版本。
+generator 版本；当前图随实现演进，历史图用于解释演进过程。
 
 ## 当前已验证的请求路径
 
 1. `loadgen` 向 paged-serving 的 OpenAI 兼容端点发送请求，并以第一个非空文本 SSE
-   chunk 计 TTFT；P2 将 Poisson `arrival_seed` 同时写入 `summary.json` 和
+   chunk 计 TTFT；Poisson `arrival_seed` 同时写入 `summary.json` 和
    `run_metadata.json`。
 2. paged-serving 的 `InferenceEngine` / `Scheduler` 负责准入、连续批处理和 paged KV
    的 `block_tables`；它通过受测试的同进程 C ABI 调用 tiny-llm。
-3. tiny-llm 的 `tinyllm_step` 接受多序列描述符，但在
-   [`ffi.cpp`](https://github.com/holtwood-systems/tiny-llm/blob/master/src/ffi.cpp)
-   中的 Transformer layer forward 仍按序列循环。正常请求（`logprobs_k == 0`）会在每个
-   序列 layer forward 后把末层 hidden D2D 写入独立的 `[B, hidden]` GPU buffer；循环结束后
-   批量执行 final RMSNorm、LM head 与 greedy argmax，最后一次 D2H 回传 `int[B]` token。
-   请求 logprobs 时仍走主机完整 logits / top-k 路径，因而 ABI 布局与输出顺序均未改变。
-4. HuggingFace 流式解码只在文本能够安全追加时发出片段，最终片段拼接必须等于一次性
+3. tiny-llm 的 `tinyllm_step` 接受多序列描述符。正常 greedy（`logprobs_k == 0`）
+   调用中，策略 1 且通过校验的 decode-only 行数 B∈{2,4,8} 时，后端把这些行压缩成
+   `[B, hidden]`，按 batch 执行 RMSNorm、Q/K/V/O 与 FFN 投影；当前 FFI 固定行
+   stride 视图下 K/V scatter 按行合并，默认 direct+split-KV attention 也按行合并。
+   graph 开启时使用 per-B graph bucket，行差异通过 device metadata 表达，末层 hidden
+   由 device 行表映回原槽。
+4. prefill 与策略 2 调用不参与行批量；`logprobs_k > 0` 或 decode-only 行数
+   B∉{2,4,8} 时，decode 行也回退逐序列路径。非默认 attention 模式只使 attention
+   逐行执行，不取消批量投影。正常 greedy 的 final RMSNorm、FP16 LM head 与 greedy
+   argmax 仍按 batch 在 GPU 末端执行并一次回传 `int[B]` token；请求 logprobs 时
+   保留主机完整 logits / top-k 路径，ABI 布局与输出顺序不变。
+5. HuggingFace 流式解码只在文本能够安全追加时发出片段，最终片段拼接必须等于一次性
    decode；该契约及 ABI 双源布局见
    [`cross-repo-contracts.md`](cross-repo-contracts.md)。
 
-初版 P2 流式矩阵归档了 21 个 run、1344 条逐请求记录、模型 SHA-256、双仓 commit、
-固定 Poisson seed、CSV、图表和限制说明：
-[2026-09-04 结果包](https://github.com/holtwood-systems/paged-serving/tree/master/benchmarks/serving/results/2026-09-04-RTX3060Laptop-paged-serving-p2-streaming)。
-其中若干 TTFT p95 重复未收敛，故它是历史边界证据而不是通用 SLO。
-当前批量末端后处理已通过真实模型 device/host 逐 token 对照、分页/连续 KV 差分和
-paged-serving feature e2e（含三并发文本与 llama.cpp 对照）。本地 C++ `ctest` 定义 198 项，
-其中第二模型测试因未配置而跳过、其余无失败；这只是正确性证据。上述 21-run 矩阵早于该
-改动，不能从它推导吞吐或 TTFT 改善。
-[当前干净提交的 closed c=4 HTTP 功能 canary](https://github.com/holtwood-systems/paged-serving/tree/master/benchmarks/serving/results/2026-09-05-RTX3060Laptop-paged-serving-p2-batch-postprocess-canary)
-另行归档了 4/4 成功、模型 SHA-256 与双仓 commit；它同样是可运行性证据，而非性能结果。
-批量末端后处理后的 [2026-09-07 正式矩阵](https://github.com/holtwood-systems/paged-serving/tree/master/benchmarks/serving/results/2026-09-07-RTX3060Laptop-paged-serving-p2-batch-postprocess-streaming)
-已在当前双仓 clean commit 上重新采集 21 个 run：closed-loop 全部成功，Poisson 0.64 / 1.28
-req/s 分别有 9 / 74 个 429；closed c1/c4 通过 TTFT p95 与吞吐的 10% 重复波动检查，c2/c8
-与三档 Poisson 仍未收敛。它是当前路径的边界证据；由于没有交替、配对基线，不能把它与
-旧包的差异归因于末端后处理，更不能把它说成 fused layer batch 的吞吐扩展。
+## 当前性能证据
 
-## 下一项 P2 性能工作
+这些结果只适用于各自报告绑定的 commit、RTX 4090、Qwen2.5-0.5B-Instruct Q4_K_M→W8A16、
+closed-loop work 数据集和并发矩阵：
 
-目标不是改 ABI 表面形状，而是在保持现有 `tinyllm_step` 输入/输出顺序和 greedy
-对齐的条件下，逐层替换其内部逐序列实现：
+- [2026-11-29 batch decode 四臂报告](https://github.com/holtwood-systems/paged-serving/blob/master/benchmarks/serving/results/2026-11-29-RTX4090-current-dev13/report.md)：
+  graph-batch 相对强基线 graph-scalar 吞吐 c2 +40.2%、c4 +63.5%、c8 +88.3%，
+  c1 持平；48/48 run 成功且零 429。
+- [2026-11-30 permuted vec4 复测](https://github.com/holtwood-systems/paged-serving/blob/master/benchmarks/serving/results/2026-11-30-RTX4090-permuted-dev13/report.md)：
+  W8A16 布局优化的 serving 闭环收益与 FFI 静态预测方向、量级一致。
+- [2026-11-30—12-01 attention K-row vec8 配对验证](https://github.com/holtwood-systems/paged-serving/blob/master/benchmarks/serving/results/2026-11-30-RTX4090-krow-vec8/report.md)：
+  decode TPOT p50 在 c1–c8 下降 1.7%–2.9%；c8 吞吐受 TTFT/排队噪声支配，
+  报告明确标为未分辨。
 
-1. 已完成：正常 greedy 的 final RMSNorm、LM head、argmax 与单次 batch token 回传；它们
-   仅覆盖 layer forward 之后的末端输出阶段。
-2. 已完成但未接入 FFI：RoPE 内部 CUDA API 已可读取 `[num_tokens]` device 绝对位置数组，
-   非连续、非单调位置与 CPU half-split 参考逐元素对照；它只解除 ragged position 的原语
-   限制，不代表 layer batch compute。
-3. 为 ragged sequence、`block_tables`、prefill/decode 混合批建立 batch-aware workspace
-   与可比较的逐 token oracle，并逐层替换当前的逐序列 Transformer layer forward。
-4. 保持 `next_tokens[s]` 与可选 logprobs 的 ABI 顺序不变；若 ABI 必须变化，先更新
-   live 契约、`ffi.h`、Rust 双源定义与两仓 CHANGELOG。
-5. 每一步都重跑 tiny-llm 策略 1/2 差分、paged-serving feature e2e、真实 HTTP canary；
-   只有 correctness 通过后，才采集新的独立结果包。
+早期的 21-run P2 矩阵和 batch-postprocess canary 仍保留在 paged-serving 结果目录中。
+它们属于旧代码代际的边界证据，不能与上述批量 decode 结果拼接成一条无条件优化曲线。
 
-面试时应直接说出这条边界："调度器已经在构造 batch，正常 greedy 的末端 final RMSNorm、
-LM head 与 argmax 也已经按 batch 在 GPU 执行并一次回传 token；但 FFI 的 Transformer layer
-forward 仍逐序列执行。下一步是 ragged batch layer compute，而不是把这项末端输出优化包装
-成 fused batch；是否有吞吐扩展必须靠同一 workload 的新原始结果证明。"
+## 仍不能宣称的能力
+
+- 完整 ragged batch layer execution：同一 batch 中的 prefill 行、任意行数和任意
+  ragged 形状还没有统一批量化；
+- chunked prefill、prefix caching、抢占、TP/PP、多 GPU 或生产级 SLO；
+- split-KV>1 与旧单遍路径逐位相同：归约顺序不同，只能按已验证容差和任务级 oracle
+  说明等价性；
+- 批量 serving 收益可外推到 Poisson 到达、其他模型、其他 GPU、更长上下文或
+  `max_seqs > 8`。
+
+面试时应直接说出这条边界："调度器已经在构造 batch；tiny-llm 对受限 decode-only
+行集合也已经把层主体投影、scatter/attention 和 graph bucket 批量化，并有 closed-loop
+配对证据。但这不是完整 ragged batch layer：prefill、logprobs、策略 2 和非 {2,4,8}
+行数仍会回退逐序列路径；非默认 attention 只会让 attention 逐行执行，
+收益也不能外推到未测负载。"

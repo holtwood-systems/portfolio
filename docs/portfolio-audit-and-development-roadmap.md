@@ -32,7 +32,7 @@
 
 - 生产级 vLLM / TensorRT-LLM 等价实现；
 - FA2/FA3、Hopper TMA/WGMMA 或 Tensor Core INT8 的成熟实现；
-- 完整 ragged batch layer execution，或 direct paged attention 的端到端 Serving 收益；
+- 完整 ragged batch layer execution，或跨模型、到达模式和硬件都成立的 Serving 容量结论；
 - 多机多卡、Tensor Parallel、故障恢复等分布式经验；
 - 跨 GPU、跨模型、跨引擎都成立的性能优势；
 - 高级或 Staff 级 AI Infra 资历。
@@ -61,15 +61,17 @@
 面试时必须主动说明：
 
 - 当前为单 GPU；两种真实 GGUF 模型只构成本地正确性证据，不代表完整架构兼容矩阵；
-- direct paged decode 与 split-KV 已实现并有 kernel 级原始结果；默认仍为 legacy
-  gather 路径、split-KV 关闭，prefill 保留 gather；
+- paged decode 当前默认 direct + split-KV=8，显式 legacy 可回退；prefill 仍保留
+  gather，split>1 不承诺与旧单遍路径逐位相同；
 - 默认分支已通过 [PR #24](https://github.com/holtwood-systems/paged-serving/pull/24)
   合入可靠终态、取消与 Serving 证据门禁（merge `e60a315`，2026-10-05 北京时间）；
   旧 [PR #23](https://github.com/holtwood-systems/paged-serving/pull/23) 于 2026-10-25
   以 superseded 关闭，其取消所有权设计已由 master 实现吸收。整改批次包含有界
   mailbox/带外终态、多候选合并和类型化指标，HTTP 错误按请求去重、不乘候选数；
   未验证真实 CUDA 取消/网络压力，不称生产保障；
-- 调度层有 continuous batching，但核心 Transformer layer 仍主要逐序列执行；
+- 调度层有 continuous batching；tiny-llm 对受限 decode-only 行集合（策略 1、`logprobs_k == 0`、
+  通过校验的 decode 行数 B∈{2,4,8}）已默认执行行批量前向，其他行集合仍回退逐序列，
+  不能称为完整 ragged batch；
 - 没有分布式执行和生产 SLO。
 
 ### 旗舰二：CUDA / Triton Attention 与融合算子
@@ -111,8 +113,8 @@
 
 | 仓库 | 当前价值 | 主要硬伤 | 建议 |
 |------|----------|----------|------|
-| `tiny-llm` | 真实模型、W8A16、Graph、C ABI；direct paged/split-KV 已有 kernel 结果；两种模型本地 GPU 门禁 252/252、0 skip（3060 与 sm_89 双架构），decode 有 ncu 归因（4090 上 ncu 被宿主权限拒绝，cudaEvent 替代） | 持续 GPU/Sanitizer 门禁、完整 layer batch、多 GPU、端到端 direct A/B、可打开 profiler 报告与 nsys timeline 仍有缺口 | 旗舰主打，不重复实现 direct kernel |
-| `paged-serving` | 调度、资源不变量、准入/429、SSE、正式负载结果；取消、背压与类型化指标已随 PR #24 合入 master；真实后端本地测试 8/8、0 ignored；RTX 4090 独占 closed-loop 四档全收敛（~300 tok/s），干扰包如实保留 | 持续真实 backend 门禁、网络故障、容量调优与持续观测待补；调度 batch 不等于 fused GPU batch | 与 `tiny-llm` 联合主打 |
+| `tiny-llm` | 真实模型、W8A16、Graph、C ABI；direct+split-KV8 为 paged decode 默认，受限 decode 行批量、批量 scatter/attention 与 permuted vec4 已有 FFI/serving 闭环证据 | 持续 GPU/Sanitizer 门禁、通用 ragged prefill、多 GPU、长上下文/动态行数、可打开 profiler 报告与 nsys timeline 仍有缺口 | 旗舰主打，不重复实现 direct kernel |
+| `paged-serving` | 调度、资源不变量、准入/429、SSE、正式负载结果；取消、背压与类型化指标已随 PR #24 合入 master；真实后端本地测试 8/8、0 ignored；RTX 4090 batch decode closed-loop 有 c2 +40.2%、c4 +63.5%、c8 +88.3% 的配对证据 | 持续真实 backend 门禁、网络故障、Poisson/外部 baseline、容量调优与持续观测待补；控制面 batch 不等于完整 ragged GPU batch | 与 `tiny-llm` 联合主打 |
 | `cpp-high-performance-guide` | 9 个 C++20 教学模块；CMake preset、GTest/RapidCheck 与 Google Benchmark；CI 覆盖格式、GCC debug/release 与 asan/tsan/ubsan | 跨平台/编译器矩阵、基准方差元数据与 profiler 原始包待补；CPU 微基准不代表 GPU 或端到端收益 | CPU 侧教学线，不占旗舰叙事 |
 | `cuflash` | online-softmax forward、WMMA、backward、Split-KV 有源码和追问价值 | GPU CI 与 profiler 证据不足；decode workspace 的并发/stream 安全需强化；不是 FA2/FA3 | Kernel 岗第二旗舰 |
 | `trifuse` | Triton kernel 和 `torch.library`；两投影指标与正确性拒绝计时有回归测试 | 尚缺逐次 raw timing/provenance、公平 baseline 和 profiler；不引用缺原始样本的旧延迟 | 与 `cuflash` 合并展示 |
@@ -126,9 +128,9 @@
 |------|----------|----------------|
 | CUDA / Triton Kernel | online softmax、WMMA、Split-KV、W8A16、融合算子、custom op | 架构特化、持续 GPU 门禁 |
 | GPU 性能分析 | CUDA Event、配对 A/B、raw JSONL；tiny-llm decode 有 ncu 报告与汇总 CSV | 可打开的 profiler 原始报告、端到端 timeline、更多采样窗口和归因复核 |
-| LLM Runtime | GGUF → Transformer → KV → sampling → Graph → C ABI；两个真实模型与不同 GQA 几何的本地非 skip 门禁 | 真正 layer batching、多 GPU、workspace 合约、跨架构/Sanitizer |
-| KV Cache | 连续/分页 KV、direct paged decode、split-KV、资源回收；kvtier 单卡 L2 回载有逐请求与 counter 证据 | 默认路径晋级依据、prefix cache、preemption、并发压力、kvtier 配置矩阵 |
-| Serving | 调度、准入/429、SSE、21-run 结果；取消/背压/指标、CLI 与结果语义回归已合入 master；真实后端本地 8/8 | 持续真实后端门禁、CUDA/网络回收、稳定 SLO、持续观测 |
+| LLM Runtime | GGUF → Transformer → KV → sampling → Graph → C ABI；两个真实模型与不同 GQA 几何的本地非 skip 门禁；受限 decode 行批量已默认启用 | 通用 ragged batching、多 GPU、workspace 合约、跨架构/Sanitizer |
+| KV Cache | 连续/分页 KV、direct paged decode、split-KV、资源回收；direct+split-KV8 默认化和批量 scatter/attention 有闭环证据；kvtier 单卡 L2 回载有逐请求与 counter 证据 | prefix cache、preemption、长上下文/动态行数、并发压力、kvtier 配置矩阵 |
+| Serving | 调度、准入/429、SSE、真实 CUDA closed-loop/Poisson 结果；取消/背压/指标、CLI 与结果语义回归已合入 master；batch decode 有 RTX 4090 配对 serving 证据 | 持续真实后端门禁、CUDA/网络回收、Poisson/外部 baseline、稳定 SLO、持续观测 |
 | 分布式系统 | 理论和接口边界 | 真实 NCCL、TP/PP、路由与故障恢复实验 |
 | 测试与工程 | reference、属性/边界测试、资源不变量、CI；tiny-llm 与 paged-serving 有本地真实 GPU 非 skip 证据 | 持续 GPU 强制门禁、sanitizer/fuzz、兼容矩阵 |
 | 可复现 benchmark | 部分项目有精确 commit、模型 hash、raw 和重算工具；kvtier 基线保留成功与失败包 | 公平外部 baseline、跨架构与统计收敛 |
@@ -230,27 +232,23 @@ CI 有独立 MSRV job。此项不替代 CUDA FFI 与其他仓环境矩阵。
 
 ## 7. P1：只做一个深改造，再建立性能闭环
 
-### P1.1 已有 direct paged/split-KV：复核集成与端到端收益
+### P1.1 direct/split-KV 与受限 batch decode：闭环已建立，转入硬化
 
-实现、oracle、Transformer/FFI 接入与 kernel 三路 A/B 已存在，入口见
-[`evidence-index.md`](evidence-index.md)。不从零重写 kernel，不因 kernel 加速自动
-改变默认路径。剩余工作是持续 GPU/Sanitizer 门禁、固定模型的集成复核和配对
-端到端 A/B；以下是剩余验收目标，不是已取得结果。
+实现、oracle、Transformer/FFI 接入、kernel A/B、per-B graph bucket 与 closed-loop
+serving 对照已存在，入口见 [`evidence-index.md`](evidence-index.md)。2026-11-29
+四臂报告、2026-11-30 permuted vec4 复测和 2026-11-30—12-01 attention K-row vec8
+配对验证已经回答“是否有端到端收益”的第一版问题；答案是：在 RTX 4090、
+Qwen2.5-0.5B、closed-loop work 数据集和已测并发内有正收益。
 
-正确性验收：
+因此，下一阶段不是重写 direct kernel，也不是重复采集同一 closed-loop 矩阵，而是硬化
+证据边界：
 
-- 覆盖 batch 1/2/4/8；
-- context 128/512/2048；
-- block 边界、tail、GQA/MQA、取消和复用；
-- 至少 100 个固定 prompt 与参考路径 0 token mismatch；
-- Compute Sanitizer `memcheck`、`racecheck`、`initcheck`、`synccheck` 按适用范围通过。
-
-性能验收：
-
-- 在同一 clean commit、硬件、模型和 workload 下与当前 gather 路径配对 A/B；
-- 代表性 decode 矩阵 p50 TPOT 改善目标为至少 20%；
-- 纳入正式报告的主要 shape 回退不超过 5%，否则保留负结果并解释；
-- 报告显存访问、workspace、kernel launch 和 context length 的变化。
+- 持续 GPU/Sanitizer 门禁，避免正确性依赖一次性本机记录；
+- 更长 context、更多 prompt 分布、动态行数、B 边界外回落和 `max_seqs > 8`；
+- Poisson/open-loop、外部引擎 baseline 与独立发压机；
+- 可打开的 profiler 报告、nsys timeline 和 decode 稳态窗口归因；
+- prefill/decode 混合批与通用 ragged 形状仍作为未实现边界，不因 decode 行批量
+  前向而提前宣称。
 
 ### P1.2 Kernel 岗替代主线：`cuflash` 可重入 workspace
 
@@ -411,9 +409,9 @@ matmul/LM head 瓶颈；nsys timeline、可打开原始报告和五类核心点�
 综合/Serving 的整改已通过 PR #24 合入默认分支，包含有界文本队列、取消、CPU
 失败回收与指标分类；CLI/TCP 与结果语义回归也已有证据，历史未收敛与负结果完整
 保留。2026-10-26 真实后端本地门禁已通过，下一步验证持续 GPU 门禁和 CUDA/服务端
-网络回收；不重写已验收部分。Runtime 路线复核已有 direct/split-KV 的集成和端到端
-A/B；Kernel 岗优先时选 `cuflash` workspace/stream 安全。只选一条，不在本轮可信度
-整改中扩展。
+网络回收；不重写已验收部分。Runtime 路线已建立 direct/split-KV 与受限 batch decode
+的闭环证据，下一步是持续门禁、负载/形状扩展和 profiler 分解；Kernel 岗优先时选
+`cuflash` workspace/stream 安全。只选一条，不在本轮可信度整改中扩展。
 
 退出条件：正确性、Sanitizer、性能、回退和边界全部有记录。
 
@@ -450,7 +448,7 @@ A/B；Kernel 岗优先时选 `cuflash` workspace/stream 安全。只选一条，
 
 - 单 GPU、学习型 Runtime / Serving；
 - GGUF、W8A16、KV、CUDA Graph、C ABI、调度、SSE；
-- direct paged decode 与 split-KV，限定为已有实现和记录矩阵内的 kernel 实验；
+- direct+split-KV 默认化与受限 decode batching，限定为已归档 kernel/FFI/closed-loop serving 证据；
 - CUDA/Triton online softmax、WMMA、Split-KV 和 custom op；
 - 在明确硬件、模型和 workload 下的已归档数字。
 
@@ -458,7 +456,7 @@ A/B；Kernel 岗优先时选 `cuflash` workspace/stream 安全。只选一条，
 
 - production-grade；
 - distributed inference；
-- direct/split-KV 已带来端到端 TPOT、TTFT 或 Serving 吞吐改善；
+- direct/split-KV 或 batch decode 在跨模型、跨硬件、Poisson/生产负载下普遍提升；
 - FA2/FA3；
 - Tensor Core INT8；
 - Hopper TMA/WGMMA；

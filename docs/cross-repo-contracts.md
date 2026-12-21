@@ -217,14 +217,19 @@ tiny-llm（数据面）与 paged-serving（控制面）采用**同进程 C ABI �
   token/位置/可见长度经固定 device buffer 每步 H2D 更新；
   `TLLM_FFI_CUDA_GRAPHS=0` 显式关闭）。
 - **decode 行批量前向默认启用**（`TLLM_BATCH_DECODE=0` 回滚为逐序列）：
-  策略 1 纯 decode、`logprobs_k == 0` 且通过校验的行数恰为 **{2,4,8}** 时，
-  Transformer 层主体 GEMM 按 batch 合并执行（graph 开启时经 per-B graph
-  分桶，关闭时 eager）；不满足条件的行集合整体回落既有逐序列路径，
-  行为与开关关闭完全一致。批量路径的 serving 闭环收益以
+  策略 1、`logprobs_k == 0` 且通过校验的 decode-only 行数恰为 **{2,4,8}** 时，
+  这些 decode 行的 Transformer 层主体 GEMM 按 batch 合并执行（graph 开启时经
+  per-B graph 分桶，关闭时 eager）。prefill 与策略 2 调用不参与行批量；
+  `logprobs_k > 0` 或 decode-only 行数不在 {2,4,8} 时，decode 行回落既有
+  逐序列路径，行为与开关关闭完全一致。当前 FFI 构造固定行 stride 视图，
+  因此批量路径中的 K/V scatter 按行合并；默认 direct+split-KV attention
+  也按行合并。非默认 attention 模式只使 attention 逐行执行，不改变上述 ABI 语义。
+  批量路径的 serving 闭环收益以
   `paged-serving/benchmarks/serving/results/2026-11-29-RTX4090-current-dev13`
   四臂报告为准，不外推其他模型/GPU/并发。
 - 差分验证：`tiny-llm/tests/test_ffi.cpp`（策略 1 vs 策略 2 逐 token 差分）、
-  `tiny-llm/tests/test_ffi_paged_dispatch.cpp`（含逐序列失败隔离用例）、
+  `tiny-llm/tests/test_ffi_paged_dispatch.cpp`（含逐序列失败隔离与混合
+  prefill+decode 行映射用例）、
   `paged-serving/tests/tiny_llm_backend.rs`、`paged-serving/tests/tiny_llm_text_e2e.rs`。
 
 #### 控制面 ↔ 数据面对账不变量

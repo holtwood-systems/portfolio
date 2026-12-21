@@ -240,9 +240,11 @@ CUDA-P0-001..003
 
 ### Phase C：旗舰数据面
 
-现状：independent oracle、direct paged decode、split-KV 与 Transformer/FFI 接入已存在，
-9/14–9/15 有 kernel 三路原始结果，见 [证据索引](evidence-index.md)。默认仍是 legacy，
-split 关闭。以下是实现的依赖链，不是待从零执行的任务列表。
+现状：independent oracle、direct paged decode、split-KV、Transformer/FFI 接入、受限
+decode 行批量前向与 per-B graph bucket 已存在；paged decode 当前默认 direct+split-KV=8，
+显式 legacy 可回退。9/14–9/15 有早期 kernel 三路原始结果，2026-11-29～12-01 有
+RTX 4090 FFI/serving 闭环证据，见 [证据索引](evidence-index.md)。以下是实现演进依赖链，
+不是待从零执行的任务列表。
 
 顺序：
 
@@ -251,7 +253,7 @@ TLLM-P0-002 independent paged/contiguous oracle
   → G0–G8 direct-paged design review
   → TLLM-P0-004 kernel
   → TLLM-P0-005 Transformer + C ABI
-  → TLLM-P1-001 kernel A/B 已有；端到端配对 A/B 与 raw profiler 包待补
+  → TLLM-P1-001 kernel A/B、受限 batch decode 与 serving 配对证据已有；raw profiler/nsys timeline 待补
 ```
 
 完成后必须能够回答：
@@ -407,7 +409,7 @@ same Q/K/V + mask + dtype + shape
 
 1. **问题**：单卡 LLM Serving 的延迟和显存受 KV、decode 和调度共同影响；
 2. **架构**：Rust 控制面与 C++/CUDA 数据面分离；
-3. **深改造**：讲清已有 direct/split-KV 与 legacy 默认的区别，不把 opt-in kernel 当默认；
+3. **深改造**：讲清 direct+split-KV 默认化、受限 batch decode 与 legacy/逐序列回退的边界；
 4. **正确性**：independent oracle、non-divisible/GQA/mask、sanitizer；
 5. **可靠性**：cancel、disconnect、backpressure、资源回基线；
 6. **性能**：TTFT/TPOT/吞吐/尾延迟/显存 + Nsight；
@@ -441,7 +443,7 @@ Hardware: kernels / memory / streams / GPU
 |------|---------|---------------|
 | 你如何证明 CUDA kernel 是对的？ | `cuflash` / `tiny-llm` | independent reference、shape/dtype/mask matrix、sanitizer |
 | PagedAttention 和分页 KV 有何区别？ | `tiny-llm` | 当前/历史路径、direct address formula、profile dispatch |
-| continuous batching 真正 batch 了 GPU compute 吗？ | `paged-serving` | scheduler batch 与 runtime execution 的边界 |
+| continuous batching 真正 batch 了 GPU compute 吗？ | `paged-serving` / `tiny-llm` | 受限 decode batch 的启用条件、fallback、四臂 serving 证据 |
 | 如何定义 TTFT/TPOT/ITL？ | `paged-serving` | timestamp contract、token coverage、raw requests |
 | 为什么选择 Rust + C++？ | 两个旗舰仓 | control/data plane、FFI ownership/error/lifetime |
 | Triton 和 CUDA 如何取舍？ | `trifuse` / `cuflash` | 相同 contract、correctness、baseline、profile |

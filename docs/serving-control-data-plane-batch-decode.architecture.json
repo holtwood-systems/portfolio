@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "当前：受限 batch decode 的 Serving 控制面与数据面",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1250,
+      800
+    ],
+    "views": [
+      {
+        "id": "normal-greedy",
+        "label": "正常 greedy 批量路径",
+        "focus": [
+          "client",
+          "scheduler",
+          "ffi",
+          "row-gate",
+          "layers",
+          "hidden-batch",
+          "batch-tail",
+          "argmax",
+          "next-tokens"
+        ],
+        "note": "策略 1、logprobs_k=0 且通过校验的 decode-only 行数 B∈{2,4,8} 时，这些行压缩后进入批量 layer forward。"
+      },
+      {
+        "id": "fallback-boundaries",
+        "label": "回退边界",
+        "focus": [
+          "row-gate",
+          "scalar-fallback",
+          "logprobs"
+        ],
+        "note": "prefill、logprobs、策略 2 或非目标行数保留逐序列/主机回退；非默认 attention 只使 attention 逐行执行。"
+      },
+      {
+        "id": "graph-buckets",
+        "label": "per-B graph bucket",
+        "focus": [
+          "row-gate",
+          "layers",
+          "hidden-batch"
+        ],
+        "note": "graph 只绑定固定 device 缓冲；行号、位置、可见长度和块表差异通过每步 metadata H2D 表达。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "客户端 / 负载发生器",
+      "sublabel": "HTTP 请求与批次到达",
+      "pos": [
+        20,
+        250
+      ],
+      "size": [
+        140,
+        66
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "backend",
+      "label": "paged-serving 调度器",
+      "sublabel": "admission / continuous batch",
+      "pos": [
+        190,
+        250
+      ],
+      "size": [
+        170,
+        66
+      ]
+    },
+    {
+      "id": "ffi",
+      "type": "backend",
+      "label": "tinyllm_step C ABI",
+      "sublabel": "Rust → CUDA FFI batch 调用",
+      "pos": [
+        390,
+        250
+      ],
+      "size": [
+        170,
+        66
+      ]
+    },
+    {
+      "id": "row-gate",
+      "type": "backend",
+      "label": "decode 行门控",
+      "sublabel": "策略 1 decode 行 + logprobs=0",
+      "tag": "B∈{2,4,8}",
+      "pos": [
+        590,
+        250
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "layers",
+      "type": "backend",
+      "label": "batch decode layer forward",
+      "sublabel": "RMSNorm/QKV/O/FFN 投影按行合并",
+      "tag": "受限批量",
+      "pos": [
+        820,
+        250
+      ],
+      "size": [
+        190,
+        78
+      ]
+    },
+    {
+      "id": "hidden-batch",
+      "type": "cloud",
+      "label": "GPU batch hidden buffer",
+      "sublabel": "[B, hidden]；device 行表映回",
+      "pos": [
+        820,
+        370
+      ],
+      "size": [
+        190,
+        66
+      ]
+    },
+    {
+      "id": "batch-tail",
+      "type": "backend",
+      "label": "批量末端计算",
+      "sublabel": "final RMSNorm + FP16 LM head",
+      "pos": [
+        820,
+        480
+      ],
+      "size": [
+        190,
+        66
+      ]
+    },
+    {
+      "id": "argmax",
+      "type": "backend",
+      "label": "greedy_argmax_batch",
+      "sublabel": "GPU；并列取较小 token id",
+      "pos": [
+        820,
+        620
+      ],
+      "size": [
+        190,
+        66
+      ]
+    },
+    {
+      "id": "next-tokens",
+      "type": "external",
+      "label": "Host next_tokens",
+      "sublabel": "一次 int[B] D2H + stream sync",
+      "pos": [
+        1040,
+        620
+      ],
+      "size": [
+        160,
+        66
+      ]
+    },
+    {
+      "id": "scalar-fallback",
+      "type": "backend",
+      "label": "逐序列回退",
+      "sublabel": "prefill / 非目标行数 / 策略 2",
+      "tag": "correctness fallback",
+      "pos": [
+        585,
+        370
+      ],
+      "size": [
+        180,
+        72
+      ]
+    },
+    {
+      "id": "logprobs",
+      "type": "backend",
+      "label": "logprobs 主机回退",
+      "sublabel": "完整 logits D2H + top-k",
+      "tag": "logprobs_k > 0",
+      "pos": [
+        390,
+        610
+      ],
+      "size": [
+        180,
+        66
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "paged-serving 控制面",
+      "wraps": [
+        "scheduler"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "tiny-llm CUDA 数据面",
+      "wraps": [
+        "ffi",
+        "row-gate",
+        "layers",
+        "hidden-batch",
+        "batch-tail",
+        "argmax",
+        "scalar-fallback",
+        "logprobs"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "request-arrival",
+      "from": "client",
+      "to": "scheduler",
+      "label": "HTTP 请求到达",
+      "variant": "emphasis",
+      "labelDy": 57
+    },
+    {
+      "id": "schedule-ffi",
+      "from": "scheduler",
+      "to": "ffi",
+      "label": "Rust batch 调用",
+      "variant": "emphasis",
+      "labelDy": 57
+    },
+    {
+      "id": "ffi-row-gate",
+      "from": "ffi",
+      "to": "row-gate",
+      "label": "行校验 / 压缩",
+      "variant": "emphasis",
+      "labelDy": 57
+    },
+    {
+      "id": "batch-layer-forward",
+      "from": "row-gate",
+      "to": "layers",
+      "label": "受限 batch decode",
+      "variant": "emphasis",
+      "labelDy": -45
+    },
+    {
+      "id": "capture-final-hidden",
+      "from": "layers",
+      "to": "hidden-batch",
+      "label": "末层 hidden 写回",
+      "variant": "emphasis",
+      "labelDy": 24
+    },
+    {
+      "id": "batch-output-head",
+      "from": "hidden-batch",
+      "to": "batch-tail",
+      "label": "批量末端 [B, hidden]",
+      "variant": "emphasis",
+      "labelDy": 24
+    },
+    {
+      "id": "batch-greedy",
+      "from": "batch-tail",
+      "to": "argmax",
+      "label": "[B, vocab] logits",
+      "variant": "emphasis",
+      "labelDy": 24
+    },
+    {
+      "id": "single-token-return",
+      "from": "argmax",
+      "to": "next-tokens",
+      "label": "单次 token id 回传",
+      "variant": "emphasis",
+      "labelDy": 57
+    },
+    {
+      "id": "fallback-branch",
+      "from": "row-gate",
+      "to": "scalar-fallback",
+      "label": "不满足批量条件",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "fallback-hidden",
+      "from": "scalar-fallback",
+      "to": "hidden-batch",
+      "label": "逐行 hidden 写回",
+      "variant": "dashed",
+      "labelDy": -56
+    },
+    {
+      "id": "logprob-branch",
+      "from": "ffi",
+      "to": "logprobs",
+      "label": "logprobs_k > 0",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "当前已批量化的边界",
+      "items": [
+        "策略 1、logprobs_k=0 且有效 decode-only 行数 B∈{2,4,8} 时压缩这些行",
+        "RMSNorm、Q/K/V/O 与 FFN 投影按 batch 执行；当前 FFI 固定行 stride 视图下 scatter 按行合并，direct+split-KV attention 也按行合并",
+        "graph 开启时使用 per-B graph bucket，行差异经 device metadata 表达"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "仍保留的回退",
+      "items": [
+        "prefill、logprobs、策略 2 或 B∉{2,4,8} 的 decode-only 行数回退逐序列路径",
+        "非默认 attention 只使 attention 逐行执行，不取消批量投影",
+        "这不是完整 ragged batch layer，也不包含 chunked prefill、prefix cache 或抢占",
+        "split-KV>1 改变归约顺序，不承诺与旧单遍路径逐位相同"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "闭环证据入口",
+      "items": [
+        "RTX 4090 closed-loop：batch/graph 强基线对照 c2 +40.2%、c4 +63.5%、c8 +88.3%",
+        "permuted vec4 与 attention K-row vec8 均有后续配对复测",
+        "证据限单模型、单硬件、work 数据集和已归档 commit，不能外推生产 SLO"
+      ]
+    }
+  ]
+}
