@@ -16,6 +16,15 @@
 
 状态含义：`active` 表示仍在演进；`stable` 表示作品完成，只修正确性问题和文档；`archived` 表示不再维护。项目清单与状态以本表为唯一事实源；详细职责边界见 [仓库职责与内容边界](docs/repository-boundaries.md)。组织 profile 只保留叙事和指针，不维护第二份项目清单。
 
+### 私有仓登记（治理完整性，内容不公开）
+
+组织内私有仓在此登记名称与定位，避免游离仓失管；内容不对公众可见，链接对非组织成员不可解析。
+
+| 项目 | 内容 | 状态 |
+|------|------|------|
+| [parakit](https://github.com/holtwood-systems/parakit)（私有） | C++20 并行脚手架：有界队列、背压、保序提交、parallel_reduce，v0.5 无 API 稳定性承诺 | active |
+| [huawei-ai-infra-repro](https://github.com/holtwood-systems/huawei-ai-infra-repro)（私有） | 华为赛题学习仓：题目建模、可运行实现、测量与复盘（Obsidian vault + MkDocs） | active |
+
 ## 先看什么
 
 - 想看端到端 LLM 系统：从 [paged-serving](https://github.com/holtwood-systems/paged-serving) 的请求生命周期读起，再沿 C ABI 进入 [tiny-llm](https://github.com/holtwood-systems/tiny-llm)。
