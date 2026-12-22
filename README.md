@@ -25,6 +25,8 @@
 |------|------|------|
 | [parakit](https://github.com/holtwood-systems/parakit)（私有） | C++20 并行脚手架：有界队列、背压、保序提交、parallel_reduce，v0.5 无 API 稳定性承诺 | active |
 | [huawei-ai-infra-repro](https://github.com/holtwood-systems/huawei-ai-infra-repro)（私有） | 华为赛题学习仓：题目建模、可运行实现、测量与复盘（Obsidian vault + MkDocs） | active |
+| [ascend-llm-infra-lab](https://github.com/holtwood-systems/ascend-llm-infra-lab)（私有） | 昇腾 910B2 vLLM 推理实验档案：黑盒+白盒，机器已回收，只读冻结 | archived |
+| [enflame-llm-infra-lab](https://github.com/holtwood-systems/enflame-llm-infra-lab)（私有） | 燧原 S60 GCU vLLM 评测档案：27 组实验，环境已归还，只读冻结 | archived |
 
 ## 先看什么
 
