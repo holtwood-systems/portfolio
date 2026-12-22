@@ -12,6 +12,7 @@
 | [trifuse](https://github.com/holtwood-systems/trifuse) | Triton 融合算子、参考实现、`torch.library` 集成 | stable |
 | [cuda-foundations](https://github.com/holtwood-systems/cuda-foundations) | 从 SGEMM 优化阶梯到推理组件的 CUDA 学习路径 | stable |
 | [cpp-high-performance-guide](https://github.com/holtwood-systems/cpp-high-performance-guide) | C++20 性能工程教学：内存、SIMD、并发、NUMA、GEMM | stable |
+| [parakit](https://github.com/holtwood-systems/parakit) | C++20 并行脚手架：有界队列、背压、保序提交、parallel_reduce，v0.5 无 API 稳定性承诺 | active |
 | [kvtier](https://github.com/holtwood-systems/kvtier) | SGLang HiCache / KV tiering 上游研究和可审计实验 | active |
 | [tptax](https://github.com/holtwood-systems/tptax) | 昇腾 HCCL 通信税成本模型与 serving 副本/TP 并行决策框架（可重跑微基准） | active |
 
@@ -23,7 +24,6 @@
 
 | 项目 | 内容 | 状态 |
 |------|------|------|
-| [parakit](https://github.com/holtwood-systems/parakit)（私有） | C++20 并行脚手架：有界队列、背压、保序提交、parallel_reduce，v0.5 无 API 稳定性承诺 | active |
 | [huawei-ai-infra-repro](https://github.com/holtwood-systems/huawei-ai-infra-repro)（私有） | 华为赛题学习仓：题目建模、可运行实现、测量与复盘（Obsidian vault + MkDocs） | active |
 | [ascend-llm-infra-lab](https://github.com/holtwood-systems/ascend-llm-infra-lab)（私有） | 昇腾 910B2 vLLM 推理实验档案：黑盒+白盒，机器已回收，只读冻结 | archived |
 | [enflame-llm-infra-lab](https://github.com/holtwood-systems/enflame-llm-infra-lab)（私有） | 燧原 S60 GCU vLLM 评测档案：27 组实验，环境已归还，只读冻结 | archived |

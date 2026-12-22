@@ -7,7 +7,7 @@
 
 保留以下公开、稳定、跨项目内容：
 
-- 组织 landing 页、七个技术仓导航与状态注册表；
+- 组织 landing 页、技术仓导航与状态注册表；
 - `LEARNING_PATH.md` 组织级学习顺序；
 - `docs/cross-repo-contracts.md` 跨仓语义契约；
 - 可复现证据索引与仓库治理记录；
@@ -16,12 +16,13 @@
 不再新增活跃简历、投递状态、公司清单、每日打卡或上游评论草稿。历史档案不因边界调整
 而改写；它们记录的是当时事实。
 
-## 2. 七个技术仓：只承载可运行的技术作品或可审计研究
+## 2. 技术仓：只承载可运行的技术作品或可审计研究
 
 | 仓库 | 唯一主责 | 不承载 |
 |------|----------|--------|
 | `cuda-foundations` | CUDA 基础、SGEMM 阶梯、通用推理组件教学 | 完整推理引擎、求职计划 |
 | `cpp-high-performance-guide` | C++20 高性能工程教学：内存、SIMD、并发、NUMA、GEMM 案例 | GPU/CUDA 内容、求职计划 |
+| `parakit` | C++20 并行脚手架：有界队列、背压、保序提交、parallel_reduce | 通用 DAG 调度器、GPU/分布式运行时、lock-free MPMC |
 | `trifuse` | Triton 算子与 `torch.library` 集成对照 | CUDA 专项实现的重复副本 |
 | `cuflash` | FlashAttention/FlashDecoding CUDA 专项深挖 | `tiny-llm` 的 generate 路径 |
 | `tiny-llm` | 真实权重加载、量化、decode、KV 与端到端推理加速 | HTTP 调度控制面 |

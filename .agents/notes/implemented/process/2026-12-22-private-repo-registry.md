@@ -17,6 +17,11 @@ README 项目地图新增「私有仓登记」小节：名称与定位公开登�
 - `parakit`：C++20 并行脚手架（v0.5，无 API 稳定性承诺），状态 active；
 - `huawei-ai-infra-repro`：华为赛题学习仓，状态 active。
 
+同日第三批（所有者裁定 parakit 转公开）：parakit 经全量内容审查（零凭据/
+零 IP/零私有引用/Apache-2.0 在位）后转为公开仓，从私有登记表迁入主表，
+repository-boundaries.md 技术仓计数表述改为无计数以防漂移，并补 parakit
+职责行；同时开启 secret scanning 与 push protection。
+
 同日第二批登记（所有者裁定公开实验方向名称为叙事加分项）：
 
 - `ascend-llm-infra-lab`：昇腾 910B2 vLLM 实验档案，状态 archived（机器已回收）；
