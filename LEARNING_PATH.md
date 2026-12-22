@@ -18,7 +18,9 @@
 并行基础线（内存/SIMD/并发/NUMA/GEMM，stable），可与阶段 1–2 并行使用；
 `kvtier` 是 KV tiering 上游研究选修（SGLang HiCache 复现实验与上游贡献，
 active；已有 2026-10-26 WSL2/3060 与 2026-11-05 原生 Linux/4090 两个完成审计的
-GPU 结果包）。两者不改变上表主线顺序。
+GPU 结果包）；`tptax` 是 serving 并行决策的测量方法学选修（昇腾 HCCL 通信税，
+active）——与主线互补而非先后关系：主线教你写 kernel 和 runtime，tptax 教你
+怎么给部署形态算账。三者不改变上表主线顺序。
 
 > ⚠️ **教学预览**：`cuda-foundations` 的 [04-inference-engine](https://github.com/holtwood-systems/cuda-foundations/blob/main/04-inference-engine/README.md)
 > 是 `tiny-llm` 的简化预习版（教学预览，**非独立作品**），用于演示 kernel/内存/流如何

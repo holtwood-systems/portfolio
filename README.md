@@ -13,6 +13,7 @@
 | [cuda-foundations](https://github.com/holtwood-systems/cuda-foundations) | 从 SGEMM 优化阶梯到推理组件的 CUDA 学习路径 | stable |
 | [cpp-high-performance-guide](https://github.com/holtwood-systems/cpp-high-performance-guide) | C++20 性能工程教学：内存、SIMD、并发、NUMA、GEMM | stable |
 | [kvtier](https://github.com/holtwood-systems/kvtier) | SGLang HiCache / KV tiering 上游研究和可审计实验 | active |
+| [tptax](https://github.com/holtwood-systems/tptax) | 昇腾 HCCL 通信税成本模型与 serving 副本/TP 并行决策框架（可重跑微基准） | active |
 
 状态含义：`active` 表示仍在演进；`stable` 表示作品完成，只修正确性问题和文档；`archived` 表示不再维护。项目清单与状态以本表为唯一事实源；详细职责边界见 [仓库职责与内容边界](docs/repository-boundaries.md)。组织 profile 只保留叙事和指针，不维护第二份项目清单。
 
@@ -31,6 +32,7 @@
 - 想看 CUDA kernel：先看 [cuflash](https://github.com/holtwood-systems/cuflash)，再用 [trifuse](https://github.com/holtwood-systems/trifuse) 对照 Triton 写法和 CUDA 写法的取舍。
 - 想按顺序学习：按 `cuda-foundations → trifuse → cuflash → tiny-llm → paged-serving` 阅读；CPU 侧另有 `cpp-high-performance-guide`。
 - 想看上游研究：读 [kvtier](https://github.com/holtwood-systems/kvtier) 的 HiCache 数据流分析和 W/E/R/P 实验。
+- 想看测量方法学与部署决策：读 [tptax](https://github.com/holtwood-systems/tptax) 的两区制通信成本模型——为什么中小模型 decode 该用多副本而不是张量并行。
 
 完整路径见 [LEARNING_PATH.md](LEARNING_PATH.md)。
 

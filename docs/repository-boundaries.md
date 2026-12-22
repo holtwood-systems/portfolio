@@ -27,6 +27,7 @@
 | `tiny-llm` | 真实权重加载、量化、decode、KV 与端到端推理加速 | HTTP 调度控制面 |
 | `paged-serving` | Paged KV、continuous batching、调度、HTTP/SSE 与 serving 评测 | 重复实现模型算子与权重加载 |
 | `kvtier` | SGLang HiCache/KV tiering 上游研究和可审计复现实验 | 自研生产 tiering engine 的虚假声明 |
+| `tptax` | 昇腾 HCCL 通信成本模型与 serving 副本/TP 并行决策框架（可重跑微基准） | 引擎定制 allreduce 实测结论、跨节点 RoCE 系统测量 |
 
 `tiny-llm` 与 `paged-serving` 只通过受测试的 C ABI 集成；`cuflash` 不接入
 `tiny-llm` generate 路径。技术仓名称已经被简历和证据引用，保持冻结，不做大规模重命名。
@@ -48,7 +49,9 @@
 2026-10-26 WSL2/3060 与 2026-11-05 原生 Linux/4090 两份完成审计的单卡结果包，
 仍无已合入上游 PR，不作为简历主项目，见其 README「公开门槛与现状」）；
 `ai-infra-radar` 为公开生态工作台（每日扫描暂停中，恢复 triage 时
-再启用 cron），按定位不列入注册表。
+再启用 cron），按定位不列入注册表。`tptax` 于 2026-12-22 入册（`active`）：
+昇腾 HCCL 通信税成本模型毕业件，微基准证据链完整可复核，副本扩展对照数字按
+方向性上下文口径引用（见 evidence-index 对应行边界）。
 
 ## 4. 上游社区贡献：以上游仓库为最终证据
 
