@@ -1,16 +1,16 @@
 # AI Infra 作品集审计与技术开发路线
 
-> 审计日期：2026-09-13；当前事实复核：2026-10-26；历史实验仍以其原始日期和
-> commit 引用。
+> 审计日期：2026-09-13；阶段复核：2026-10-26；**2026-12-26 起定位为静态参考快照**，
+> 不再与代码同步逐条维护。当前仓级状态、证据与跨仓契约统一以 [`../README.md`](../README.md)、
+> [`evidence-index.md`](evidence-index.md) 和 [`cross-repo-contracts.md`](cross-repo-contracts.md)
+> 三份 live 文档为准。
 >
 > 2026-11-10 状态说明：本文 P0–P2 是能力差距地图与验收标准库，不是排期
 > 承诺；同一时间只推进一条深改造，活跃任务以各仓当前计划与实际授权为准。
 >
-> 范围：`cuda-foundations`、`cpp-high-performance-guide`、`cuflash`、`trifuse`、
-> `tiny-llm`、`paged-serving`、`kvtier` 与本组织总仓。
->
-> 本文是跨仓的稳定技术判断与开发优先级；具体性能数字仍以各技术仓中的 clean
-> commit、原始数据、环境和复现命令为准。
+> 范围：审计时点的七个技术仓（`cuda-foundations`、`cpp-high-performance-guide`、`cuflash`、
+> `trifuse`、`tiny-llm`、`paged-serving`、`kvtier`）与本组织总仓；后续入册仓（`parakit`、
+> `tptax`）见 [`../README.md`](../README.md)。
 
 ## 1. 结论
 
@@ -116,7 +116,7 @@
 | `tiny-llm` | 真实模型、W8A16、Graph、C ABI；direct+split-KV8 为 paged decode 默认，受限 decode 行批量、批量 scatter/attention 与 permuted vec4 已有 FFI/serving 闭环证据 | 持续 GPU/Sanitizer 门禁、通用 ragged prefill、多 GPU、长上下文/动态行数、可打开 profiler 报告与 nsys timeline 仍有缺口 | 旗舰主打，不重复实现 direct kernel |
 | `paged-serving` | 调度、资源不变量、准入/429、SSE、正式负载结果；取消、背压与类型化指标已随 PR #24 合入 master；真实后端本地测试 8/8、0 ignored；RTX 4090 batch decode closed-loop 有 c2 +40.2%、c4 +63.5%、c8 +88.3% 的配对证据 | 持续真实 backend 门禁、网络故障、Poisson/外部 baseline、容量调优与持续观测待补；控制面 batch 不等于完整 ragged GPU batch | 与 `tiny-llm` 联合主打 |
 | `cpp-high-performance-guide` | 9 个 C++20 教学模块；CMake preset、GTest/RapidCheck 与 Google Benchmark；CI 覆盖格式、GCC debug/release 与 asan/tsan/ubsan | 跨平台/编译器矩阵、基准方差元数据与 profiler 原始包待补；CPU 微基准不代表 GPU 或端到端收益 | CPU 侧教学线，不占旗舰叙事 |
-| `cuflash` | online-softmax forward、WMMA、backward、Split-KV 有源码和追问价值 | GPU CI 与 profiler 证据不足；decode workspace 的并发/stream 安全需强化；不是 FA2/FA3 | Kernel 岗第二旗舰 |
+| `cuflash` | online-softmax forward、WMMA、backward、Split-KV 有源码和追问价值；decode scratch 已迁移为 stream-ordered `cudaMallocAsync` | GPU CI 与 profiler 证据不足；调用方显式 workspace 与 Graph capture 契约未补全；不是 FA2/FA3 | Kernel 岗第二旗舰 |
 | `trifuse` | Triton kernel 和 `torch.library`；两投影指标与正确性拒绝计时有回归测试 | 尚缺逐次 raw timing/provenance、公平 baseline 和 profiler；不引用缺原始样本的旧延迟 | 与 `cuflash` 合并展示 |
 | `cuda-foundations` | 适合证明 CUDA 基础、优化阶梯和负结果纪律 | 高级术语中存在 placeholder/fallback；系统深度不足 | 学习档案，不占主项目位 |
 | `kvtier` | 实验污染控制、上游阅读、CPU-only CI；单卡 L2 回载结果有逐请求 host 命中、counter 与审计证据；WSL2/原生 Linux 双平台包，后者证实 kernel IO 无补丁可用 | 跨 IO/KV dtype、硬件/模型泛化、核心实现改动和闭环优化仍缺；本地未合入上游补丁不是自有 runtime 优化 | 研究辅助，保留 active 与单包边界 |
@@ -252,10 +252,11 @@ Qwen2.5-0.5B、closed-loop work 数据集和已测并发内有正收益。
 
 ### P1.2 Kernel 岗替代主线：`cuflash` 可重入 workspace
 
-若主投 CUDA Kernel，可作为下一条深改造：
+若主投 CUDA Kernel，可作为下一条深改造（注：函数级 `static` decode scratch 已移除，
+现已改为 `cudaMallocAsync`/`cudaFreeAsync` stream-ordered 分配；剩余缺口如下）：
 
-- 移除进程级 static decode scratch；
-- 使用调用方 workspace 或 stream-ordered allocator；
+- ~~移除进程级 static decode scratch~~（已改为 `cudaMallocAsync` + 同步回退）；
+- 提供调用方显式 workspace 接口，避免每步依赖内存池分配；
 - 定义容量、对齐、别名、stream 和 Graph capture 契约；
 - 双 stream 并发、resize 交错、超大 `B×H` 和错误传播测试。
 

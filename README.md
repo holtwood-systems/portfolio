@@ -50,12 +50,13 @@ HTTP/SSE → paged-serving（调度、Paged KV、准入控制）
 
 ## 证据在哪里
 
-性能和测试数字都有适用条件，入口页不重复堆数字。统一从下面几处查：
+性能和测试数字都有适用条件，入口页不重复堆数字。本仓只维护**三份 live 事实源**（其余长文为参考/归档快照，避免多处同步漂移）：
 
+- **本页**（`README.md`）：项目地图与仓级状态注册表
 - [证据索引](docs/evidence-index.md)：结果包、复现入口、已知限制和缺口
 - [跨仓契约](docs/cross-repo-contracts.md)：C ABI、布局、KV 事务和语义约定
-- [证据 artifact 生命周期](docs/evidence-artifact-lifecycle.md)（experimental，未采用）：manifest 设计参考；现行实践以证据索引和各结果包报告为准
-- [作品集审计与路线](docs/portfolio-audit-and-development-roadmap.md)：项目分层、能力缺口和后续改造
+
+历史审计、毕业标准与系统讲述参考文档保留在 `docs/` 下（如 [作品集审计与路线](docs/portfolio-audit-and-development-roadmap.md)），不作为第二份实时状态源。
 
 引用任何数字前，请先点进对应结果包确认硬件、commit、模型、命令和失败项。不同日期、不同硬件的数字只并列展示，不做横向排名。
 

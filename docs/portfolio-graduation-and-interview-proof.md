@@ -2,6 +2,11 @@
 
 > 本文回答一个问题：这些仓库在什么条件下可以安全地写入简历、用于现场演示，并经得起
 > AI Infra 面试官沿代码、正确性、性能和系统边界继续追问。
+>
+> **维护边界（2026-12-26）**：本文保留作为稳定的面试话术与证据分级标准参考；
+> 实时仓级清单、结果包与契约以 [`../README.md`](../README.md)、
+> [`evidence-index.md`](evidence-index.md) 和 [`cross-repo-contracts.md`](cross-repo-contracts.md)
+> 三份 live 文档为唯一事实源。
 
 本文是 live 标准；面试排练材料已于 2026-11-06 迁回个人私有仓
 （名称不公开列举，存于其 `archive/` 下 `portfolio-interview-2026-08/`），
@@ -175,13 +180,13 @@ E5 → 端到端 workload + failure injection + 公平 baseline
 
 - 等价于完整 FlashAttention-2/3；
 - 没有 dispatch/profiler 证据时宣称所有 FP16/BF16 case 都使用 Tensor Core；
-- 当前函数级 static scratch 仍存在时宣称多 stream/thread-safe；
+- 没有多 stream 压力与 Sanitizer 证据时宣称经受过生产并发验证（注：旧函数级 `static` scratch 已移除并改为 `cudaMallocAsync`）；
 - 单个 kernel benchmark 等同端到端 LLM 性能。
 
 毕业前最高价值补强：
 
-1. decode workspace ownership 和 stream lifecycle 设计；
-2. 移除或安全隔离 shared static scratch；
+1. 调用方显式 decode workspace 与 CUDA Graph capture 契约；
+2. ~~移除或安全隔离 shared static scratch~~（已改为 `cudaMallocAsync`/`cudaFreeAsync` stream-ordered 分配）；
 3. BF16、chunk tail、极端 score、多 stream 和 OOM/launch error；
 4. 当前 commit 的 GPU correctness + sanitizer artifact；
 5. forward/backward/decode 的公平 raw benchmark。

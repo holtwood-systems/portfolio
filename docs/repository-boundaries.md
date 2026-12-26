@@ -67,8 +67,8 @@
 - 旗舰系统：`tiny-llm + paged-serving`，分别作为数据面与控制面；
 - CUDA 专项深度：`cuflash`；
 - 基础与跨语言对照：`cuda-foundations`、`trifuse`；
-- CPU 侧 C++ 教学线：`cpp-high-performance-guide`（只在技能或 GitHub 导航中出现）；
-- 上游研究选修：`kvtier`。
+- CPU 侧 C++ 教学与并行脚手架：`cpp-high-performance-guide`、`parakit`（只在技能或 GitHub 导航中出现）；
+- 上游研究与测量专题：`kvtier`、`tptax`。
 
-七个技术仓共同组成能力链，但简历不要把七仓平铺成七个同等重要项目。旗舰系统讲深，
+上述 9 个公开技术仓共同组成能力链，但简历不要把全部仓库平铺成同等重要项目。旗舰系统讲深，
 `cuflash` 根据 CUDA 岗位作为专项证据，基础、对照与研究仓只在技能或 GitHub 导航中出现。
