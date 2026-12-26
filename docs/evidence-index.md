@@ -131,7 +131,9 @@ token 吞吐的部分重复。36 个标准库测试通过，5 个存量包的 66
   合并；非默认 attention 只使 attention 逐行执行。logprobs 仍走主机 logits 路径。
   批量收益的配对基线见 2026-11-29 四臂报告（c2 +40.2% / c4 +63.5% / c8 +88.3%
   吞吐），不外推未测并发与 Poisson 到达；
-- KV 利用率采样、prefix cache、抢占、chunked prefill 与 token 级 ITL 仍未实现。
+- KV 利用率采样器已落地（2026-12-26：loadgen `--kv-metric-name` 测量窗口采样、原始时序入档，
+  cpu 后端端到端冒烟在卷），但 GPU 实测矩阵尚未用其重采，引用 KV 利用率数字前须确认结果包内含
+  `kv_series.jsonl`；prefix cache、抢占、chunked prefill 与 token 级 ITL 仍未实现。
 
 ## 引用规则
 
