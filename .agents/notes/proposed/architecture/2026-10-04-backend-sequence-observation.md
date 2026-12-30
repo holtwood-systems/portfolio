@@ -27,11 +27,13 @@ Status: proposed
 | meta | `5592c0228a55b4468813efefff47a870c8230eaa` | `docs/cross-repo-contracts.md` |
 
 `TinyLlmHandleImpl::sequences` 是两种策略的 C++ 登记表；分页 allocate 增加登记，free
-移除登记。Rust `TinyLlmExecutor::allocated` 是另一层状态，不能代替原生表的观察。
+移除登记。调研时的 Rust `TinyLlmExecutor::allocated` 在本轮工作树已改为
+`SequenceSlots::active`。它按 u64 逻辑编号保存后端短编号与容量，原生释放成功
+后才回收短编号。两层仍须独立观察，不能把短编号当作请求 ID。
 引擎把 executor 移入 `Box<dyn GPUExecutorTrait>`；测试需保留受控的查询入口，不能
 从 Rust 表推算数量或把原始 handle 暴露给调用方。
 
-本地已有 RTX 3060 Laptop 6 GB、固定 Qwen 0.5B GGUF 和 `/usr/bin/compute-sanitizer`；
+原调研环境有 RTX 3060 Laptop 6 GB、固定 Qwen 0.5B GGUF 和 `/usr/bin/compute-sanitizer`；
 模型/静态库来源与 SHA 见上面的执行证据。本提案不采集新 GPU 结果；工具存在不代表
 Sanitizer 已通过。实现前重验模型/库/两仓 commit，并如实记录 dirty state。
 
@@ -120,8 +122,8 @@ Rust 真实 engine 测试覆盖已有完成/取消/失败与同实例复用。�
 max_batch_size 限制，现有负对照已证明它不足。保留复用测试，增加原生数量作为另一条
 观察，而不是提高请求量后宣称覆盖。
 
-只公开 Rust allocated 数量可以避免双仓改动，且易于单测；但 Rust 在调用 native free
-之前删除自己的登记，native free 失败时也可能显示零，不能证明真正后端状态。
+只公开 Rust 登记数量可以避免双仓改动，且易于单测。即便适配器在原生释放报错后
+保留登记，原生实现若误报成功，Rust 表仍会归零，无法据此证明真实后端状态。
 
 用 debug 日志解析分配/释放轨迹不扩 ABI，还能看到序列 ID；但日志开关、顺序和信息
 完整性不是可稳定查询的状态，不能独立断言残留。只读标量查询是当前最小可验证接口；
@@ -143,6 +145,9 @@ Rust 表或利用率代替。原生无效参数、Sanitizer、feature link/完�
 显示需要这些观察，再扩设计；不把当前轻量查询包装成通用后端监控系统。
 
 ## Related notes
+
+[后续开发与验收计划](../testing/2026-12-30-serving-validation-plan.md) 中的真实后端
+复测可独立执行。扩大查询接口仍按本篇评审，复用成功不能关闭这项提案。
 
 [ABI 双源治理](../../implemented/architecture/2026-08-21-abi-contract-dual-source.md)
 部分重叠，仍是代码/语义契约的权威治理，不被本提案替代；

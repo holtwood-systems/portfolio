@@ -12,7 +12,8 @@ layer、chunked prefill 和 prefix cache 仍未实现。
 
 交互式 HTML 是对应 `.architecture.json` 源规格的生成物，由固定版本的 Archify
 在 GitHub Pages 构建发布，不再作为生成物入库。冻结快照冻结的是 JSON 源规格与
-generator 版本；当前图随实现演进，历史图用于解释演进过程。
+generator 版本；当前图随实现演进，历史图用于解释演进过程。下一轮真实设备复测与
+验收计划见[开发与验收提案](../.agents/notes/proposed/testing/2026-12-30-serving-validation-plan.md)。
 
 ## 当前已验证的请求路径
 

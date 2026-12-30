@@ -39,6 +39,10 @@ tiny-llm（C++ 数据面）与 paged-serving（Rust 控制面）经同进程 C A
 `docs/cross-repo-contracts.md` §10.1；2026-08-23 changelog 记录了 logprobs
 缓冲区契约澄清（收紧校验，不改签名布局）。
 
+2026-12-30 核对 `StepInputCursor`、`tinyllm_step` 与 Rust `SequenceSlots`。
+同步现有失败行切片、短编号复用和 2/4/8 行批量前向的说明。P2 图保留阶段
+标记。未增加 C ABI 符号，未改签名和布局。
+
 ## Deferred
 
 [真实后端登记观察提案](../../proposed/architecture/2026-10-04-backend-sequence-observation.md)

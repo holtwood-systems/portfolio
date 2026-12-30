@@ -226,7 +226,8 @@ tiny-llm（数据面）与 paged-serving（控制面）采用**同进程 C ABI �
   也按行合并。非默认 attention 模式只使 attention 逐行执行，不改变上述 ABI 语义。
   批量路径的 serving 闭环收益以
   `paged-serving/benchmarks/serving/results/2026-11-29-RTX4090-current-dev13`
-  四臂报告为准，不外推其他模型/GPU/并发。
+  四臂报告为准，不外推其他模型/GPU/并发。SSE 并发连接数不能直接用作实际
+  分桶大小：分桶只统计通过校验、`logprobs_k == 0` 的 decode-only 行。
 - 差分验证：`tiny-llm/tests/test_ffi.cpp`（策略 1 vs 策略 2 逐 token 差分）、
   `tiny-llm/tests/test_ffi_paged_dispatch.cpp`（含逐序列失败隔离与混合
   prefill+decode 行映射用例）、
